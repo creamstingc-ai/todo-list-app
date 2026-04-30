@@ -2,641 +2,918 @@
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>待办清单</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>待办事项</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#6c5ce7',
+                        'primary-light': '#a29bfe',
+                        pink: '#fd79a8',
+                        'bg-gray': '#f8f9fa'
+                    }
+                }
+            }
+        }
+    </script>
     <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        
         * {
             margin: 0;
             padding: 0;
             box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
         }
-
+        
         body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: #f8f9fa;
             min-height: 100vh;
-            background: #f5f5f5;
-            padding: 40px 20px;
-        }
-
-        .container {
-            max-width: 800px;
+            max-width: 375px;
             margin: 0 auto;
-            background: white;
-            border-radius: 12px;
-            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
-            overflow: hidden;
+            position: relative;
         }
-
-        .header {
-            padding: 24px 24px 20px;
-            border-bottom: 1px solid #eee;
-        }
-
-        .header-top {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 16px;
-        }
-
-        .header h1 {
-            font-size: 20px;
-            font-weight: 600;
-            color: #333;
-        }
-
-        .header-actions {
-            display: flex;
-            gap: 10px;
-        }
-
-        .sort-btn {
-            padding: 6px 12px;
-            background: white;
-            border: 1px solid #ddd;
-            border-radius: 6px;
-            font-size: 12px;
-            cursor: pointer;
-            transition: all 0.2s;
-            color: #666;
-        }
-
-        .sort-btn:hover {
-            border-color: #333;
-            color: #333;
-        }
-
-        .sort-btn.active {
-            background: #333;
-            border-color: #333;
-            color: white;
-        }
-
-        .batch-actions {
+        
+        .page {
             display: none;
-            gap: 10px;
-            padding: 10px 0;
-            margin-bottom: 10px;
+            min-height: calc(100vh - 65px);
+            padding-bottom: 20px;
         }
-
-        .batch-actions.show {
-            display: flex;
+        
+        .page.active {
+            display: block;
         }
-
-        .batch-btn {
-            padding: 6px 14px;
-            background: #f0f0f0;
-            border: none;
+        
+        .checkbox-custom {
+            appearance: none;
+            width: 22px;
+            height: 22px;
+            border: 2px solid #a29bfe;
             border-radius: 6px;
-            font-size: 12px;
             cursor: pointer;
             transition: all 0.2s;
+            position: relative;
         }
-
-        .batch-btn:hover {
-            background: #e0e0e0;
+        
+        .checkbox-custom:checked {
+            background: #6c5ce7;
+            border-color: #6c5ce7;
         }
-
-        .batch-btn.danger {
-            background: #fff0f0;
-            color: #ff4d4f;
-        }
-
-        .batch-btn.danger:hover {
-            background: #ffcccc;
-        }
-
-        .input-group {
-            display: flex;
-            gap: 10px;
-            flex-wrap: wrap;
-        }
-
-        .input-group input[type="text"] {
-            flex: 1;
-            min-width: 200px;
-            padding: 10px 14px;
-            border: 1px solid #ddd;
-            border-radius: 8px;
-            font-size: 14px;
-            outline: none;
-            transition: border-color 0.2s, box-shadow 0.2s;
-        }
-
-        .input-group input[type="text"]:focus {
-            border-color: #333;
-            box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.05);
-        }
-
-        .input-group select {
-            padding: 10px 14px;
-            border: 1px solid #ddd;
-            border-radius: 8px;
-            font-size: 14px;
-            outline: none;
-            cursor: pointer;
-            transition: border-color 0.2s;
-            background: white;
-        }
-
-        .input-group select:focus {
-            border-color: #333;
-        }
-
-        .input-group button {
-            padding: 10px 20px;
-            background: #333;
+        
+        .checkbox-custom:checked::after {
+            content: '✓';
+            position: absolute;
             color: white;
-            border: none;
-            border-radius: 8px;
             font-size: 14px;
-            cursor: pointer;
-            transition: opacity 0.2s, transform 0.2s;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
         }
-
-        .input-group button:hover {
-            opacity: 0.85;
-            transform: translateY(-1px);
-        }
-
-        .select-all-row {
-            display: flex;
-            align-items: center;
-            padding: 12px 24px;
-            background: #fafafa;
-            border-bottom: 1px solid #eee;
-            gap: 10px;
-            font-size: 13px;
-            color: #666;
-        }
-
-        .select-all-row .checkbox {
-            cursor: pointer;
-        }
-
-        .todo-list {
-            list-style: none;
-            max-height: 500px;
-            overflow-y: auto;
-        }
-
-        .todo-item {
-            padding: 16px 24px;
-            border-bottom: 1px solid #f0f0f0;
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-            transition: background 0.2s;
-        }
-
-        .todo-item:hover {
-            background: #fafafa;
-        }
-
-        .todo-item.completed .todo-text {
-            color: #999;
-            text-decoration: line-through;
-        }
-
-        .todo-item.near-deadline {
-            background: #fff5f5;
-        }
-
-        .todo-item.near-deadline:hover {
-            background: #ffefef;
-        }
-
-        .todo-main {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-        }
-
-        .checkbox {
-            width: 18px;
-            height: 18px;
-            cursor: pointer;
-            accent-color: #333;
-            transition: transform 0.2s;
-        }
-
-        .checkbox:hover {
-            transform: scale(1.1);
-        }
-
+        
         .category-tag {
-            padding: 4px 10px;
+            padding: 4px 12px;
             border-radius: 12px;
-            font-size: 11px;
+            font-size: 12px;
             font-weight: 500;
-            cursor: pointer;
-            transition: opacity 0.2s;
         }
-
-        .category-tag:hover {
-            opacity: 0.8;
-        }
-
-        .category-tag.work {
-            background: #e3f2fd;
+        
+        .category-work {
+            background: #e8f4fd;
             color: #1976d2;
         }
-
-        .category-tag.life {
+        
+        .category-life {
             background: #e8f5e9;
             color: #388e3c;
         }
-
-        .category-tag.study {
+        
+        .category-study {
             background: #f3e5f5;
             color: #7b1fa2;
         }
-
-        .todo-text {
-            flex: 1;
-            font-size: 15px;
-            color: #333;
-            background: transparent;
-            border: 1px solid transparent;
-            padding: 4px 8px;
-            border-radius: 4px;
-            outline: none;
-            transition: all 0.2s;
+        
+        .category-urgent {
+            background: #ffebee;
+            color: #d32f2f;
         }
-
-        .todo-text:focus {
-            border-color: #ddd;
+        
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 375px;
             background: white;
+            border-top: 1px solid #eee;
+            display: flex;
+            justify-content: space-around;
+            padding: 10px 0;
+            z-index: 100;
         }
-
-        .todo-item.completed .todo-text {
-            background: transparent;
-        }
-
-        .todo-datetime {
-            padding: 6px 10px;
-            border: 1px solid #ddd;
-            border-radius: 6px;
-            font-size: 13px;
-            color: #666;
-            outline: none;
-            width: 180px;
-            transition: all 0.2s;
-        }
-
-        .todo-datetime:disabled {
-            background: #f9f9f9;
-            color: #ccc;
-            cursor: not-allowed;
-            border-color: #eee;
-        }
-
-        .todo-datetime:not(:disabled):focus {
-            border-color: #333;
-            box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.05);
-        }
-
-        .todo-datetime.enabled {
-            border-color: #667eea;
-            background: #f5f3ff;
-        }
-
-        .todo-datetime.near-deadline {
-            background: #fff0f0;
-            border-color: #ff4d4f;
-            color: #d9363e;
-        }
-
-        .complete-checkbox {
-            width: 18px;
-            height: 18px;
-            cursor: pointer;
-            accent-color: #4caf50;
-        }
-
-        .delete-btn {
-            padding: 6px 12px;
-            background: #ff4d4f;
-            color: white;
-            border: none;
-            border-radius: 6px;
-            font-size: 12px;
-            cursor: pointer;
-            transition: opacity 0.2s, transform 0.2s;
-            margin-left: 8px;
-        }
-
-        .delete-btn:hover {
-            opacity: 0.8;
-            transform: scale(1.05);
-        }
-
-        .todo-meta {
-            font-size: 12px;
-            color: #bbb;
-            padding-left: 30px;
-        }
-
-        .empty-state {
-            padding: 40px 24px;
-            text-align: center;
+        
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
             color: #999;
-            font-size: 14px;
+            font-size: 10px;
+            cursor: pointer;
+            transition: color 0.2s;
         }
-
-        @media (max-width: 700px) {
-            .todo-main {
-                flex-wrap: wrap;
+        
+        .nav-item.active {
+            color: #6c5ce7;
+        }
+        
+        .nav-item svg {
+            width: 24px;
+            height: 24px;
+        }
+        
+        .fab {
+            position: fixed;
+            bottom: 85px;
+            right: 20px;
+            width: 56px;
+            height: 56px;
+            background: linear-gradient(135deg, #6c5ce7, #a29bfe);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 15px rgba(108, 92, 231, 0.4);
+            cursor: pointer;
+            z-index: 99;
+            transition: transform 0.2s;
+        }
+        
+        .fab:hover {
+            transform: scale(1.1);
+        }
+        
+        .fab svg {
+            width: 28px;
+            height: 28px;
+            color: white;
+        }
+        
+        .progress-bar {
+            height: 6px;
+            background: #eee;
+            border-radius: 3px;
+            overflow: hidden;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #6c5ce7, #a29bfe);
+            border-radius: 3px;
+            transition: width 0.3s ease;
+        }
+        
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 4px;
+        }
+        
+        .calendar-day {
+            aspect-ratio: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            border-radius: 50%;
+            cursor: pointer;
+        }
+        
+        .calendar-day.today {
+            background: #6c5ce7;
+            color: white;
+        }
+        
+        .calendar-day.has-todo {
+            position: relative;
+        }
+        
+        .calendar-day.has-todo::after {
+            content: '';
+            position: absolute;
+            bottom: 2px;
+            width: 4px;
+            height: 4px;
+            background: #fd79a8;
+            border-radius: 50%;
+        }
+        
+        .calendar-day.selected {
+            background: #a29bfe;
+            color: white;
+        }
+        
+        .slide-up {
+            animation: slideUp 0.3s ease;
+        }
+        
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
             }
-            .todo-text {
-                order: 2;
-                width: 100%;
-                flex: none;
+            to {
+                opacity: 1;
+                transform: translateY(0);
             }
-            .todo-datetime {
-                order: 3;
-                width: 100%;
-            }
-            .delete-btn {
-                order: 4;
-                margin-left: auto;
-            }
-            .category-tag {
-                order: 1;
-            }
+        }
+        
+        .fade-in {
+            animation: fadeIn 0.2s ease;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            display: none;
+            align-items: flex-end;
+            justify-content: center;
+            z-index: 200;
+        }
+        
+        .modal-overlay.active {
+            display: flex;
+        }
+        
+        .modal-content {
+            background: white;
+            width: 375px;
+            max-height: 80vh;
+            border-radius: 20px 20px 0 0;
+            padding: 24px;
+            animation: slideUp 0.3s ease;
+        }
+        
+        .status-pending {
+            color: #6c5ce7;
+        }
+        
+        .status-completed {
+            color: #4caf50;
+        }
+        
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 60px 20px;
+            color: #999;
+        }
+        
+        .empty-state svg {
+            width: 80px;
+            height: 80px;
+            margin-bottom: 16px;
+            opacity: 0.5;
         }
     </style>
 </head>
-<body>
-    <div class="container">
-        <div class="header">
-            <div class="header-top">
-                <h1>待办清单</h1>
-                <div class="header-actions">
-                    <button class="sort-btn active" data-sort="created-desc">创建时间↓</button>
-                    <button class="sort-btn" data-sort="appointment-asc">预约时间↑</button>
+<body class="bg-gray-50">
+    <!-- 首页 - 待办列表 -->
+    <div id="page-home" class="page active">
+        <!-- 顶部数据概览 -->
+        <div class="bg-gradient-to-r from-primary to-primary-light p-6 rounded-b-[24px] text-white">
+            <div class="flex justify-between items-center mb-4">
+                <div>
+                    <h1 class="text-xl font-bold">你好 👋</h1>
+                    <p class="text-sm opacity-80 mt-1">今天有 <span id="todayCount">0</span> 个待办</p>
+                </div>
+                <div class="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
+                    </svg>
                 </div>
             </div>
-            <div class="batch-actions" id="batchActions">
-                <span style="font-size: 12px; color: #666;">已选中 <span id="selectedCount">0</span> 项:</span>
-                <button class="batch-btn" id="batchComplete">批量完成</button>
-                <button class="batch-btn" id="batchUncomplete">批量取消完成</button>
-                <button class="batch-btn danger" id="batchDelete">批量删除</button>
-            </div>
-            <div class="input-group">
-                <input type="text" id="todoInput" placeholder="添加新待办...">
-                <select id="categorySelect">
-                    <option value="work">工作</option>
-                    <option value="life">生活</option>
-                    <option value="study">学习</option>
-                </select>
-                <button id="addBtn">新增</button>
+            
+            <!-- 进度条 -->
+            <div class="mt-4">
+                <div class="flex justify-between text-xs mb-2">
+                    <span>今日进度</span>
+                    <span id="progressText">0/0</span>
+                </div>
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+                </div>
             </div>
         </div>
-        <div class="select-all-row" id="selectAllRow" style="display: none;">
-            <input type="checkbox" class="checkbox" id="selectAll">
-            <span>全选</span>
+        
+        <!-- 分类标签 -->
+        <div class="px-4 mt-4">
+            <div class="flex gap-2 overflow-x-auto pb-2" id="categoryFilters">
+                <button class="category-tag bg-primary text-white whitespace-nowrap" data-category="all">全部</button>
+                <button class="category-tag bg-gray-200 text-gray-600 whitespace-nowrap" data-category="work">工作</button>
+                <button class="category-tag bg-gray-200 text-gray-600 whitespace-nowrap" data-category="life">生活</button>
+                <button class="category-tag bg-gray-200 text-gray-600 whitespace-nowrap" data-category="study">学习</button>
+                <button class="category-tag bg-gray-200 text-gray-600 whitespace-nowrap" data-category="urgent">紧急</button>
+            </div>
         </div>
-        <ul class="todo-list" id="todoList"></ul>
+        
+        <!-- 筛选 -->
+        <div class="px-4 mt-3 flex gap-2">
+            <select id="statusFilter" class="text-sm bg-white border border-gray-200 rounded-lg px-3 py-2 outline-none">
+                <option value="all">全部</option>
+                <option value="pending">未完成</option>
+                <option value="completed">已完成</option>
+            </select>
+            <select id="dateFilter" class="text-sm bg-white border border-gray-200 rounded-lg px-3 py-2 outline-none">
+                <option value="all">所有日期</option>
+                <option value="today">今天</option>
+                <option value="week">本周</option>
+                <option value="overdue">已过期</option>
+            </select>
+        </div>
+        
+        <!-- 待办列表 -->
+        <div class="px-4 mt-4" id="todoList">
+            <div class="empty-state" id="emptyState">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path>
+                </svg>
+                <p>暂无待办事项</p>
+                <p class="text-sm mt-1">点击 + 添加新任务</p>
+            </div>
+        </div>
     </div>
+    
+    <!-- 日历视图 -->
+    <div id="page-calendar" class="page">
+        <div class="bg-white p-4 rounded-b-[24px] shadow-sm">
+            <div class="flex justify-between items-center mb-4">
+                <button id="prevMonth" class="p-2 hover:bg-gray-100 rounded-lg">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+                    </svg>
+                </button>
+                <h2 class="text-lg font-semibold" id="currentMonth">2024年1月</h2>
+                <button id="nextMonth" class="p-2 hover:bg-gray-100 rounded-lg">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                    </svg>
+                </button>
+            </div>
+            <div class="calendar-grid" id="calendarGrid"></div>
+        </div>
+        
+        <div class="px-4 mt-4">
+            <h3 class="text-sm font-medium text-gray-500 mb-3" id="selectedDateTitle"></h3>
+            <div id="calendarTodoList"></div>
+        </div>
+    </div>
+    
+    <!-- 我的页面 -->
+    <div id="page-profile" class="page">
+        <div class="bg-gradient-to-r from-primary to-primary-light p-6 rounded-b-[24px] text-white">
+            <div class="flex items-center gap-4">
+                <div class="w-16 h-16 bg-white/20 rounded-full flex items-center justify-center">
+                    <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
+                    </svg>
+                </div>
+                <div>
+                    <h2 class="text-xl font-bold">用户</h2>
+                    <p class="text-sm opacity-80 mt-1">待办清单 v1.0</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="px-4 mt-4">
+            <div class="bg-white rounded-xl p-4 shadow-sm">
+                <div class="flex justify-between items-center py-3 border-b border-gray-100">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center">
+                            <svg class="w-5 h-5 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"></path>
+                            </svg>
+                        </div>
+                        <span class="font-medium">总待办数</span>
+                    </div>
+                    <span class="text-primary font-semibold" id="totalCount">0</span>
+                </div>
+                <div class="flex justify-between items-center py-3 border-b border-gray-100">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center">
+                            <svg class="w-5 h-5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            </svg>
+                        </div>
+                        <span class="font-medium">已完成</span>
+                    </div>
+                    <span class="text-green-500 font-semibold" id="completedCount">0</span>
+                </div>
+                <div class="flex justify-between items-center py-3">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 bg-pink-100 rounded-lg flex items-center justify-center">
+                            <svg class="w-5 h-5 text-pink-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            </svg>
+                        </div>
+                        <span class="font-medium">连续打卡</span>
+                    </div>
+                    <span class="text-pink-500 font-semibold" id="streakCount">0 天</span>
+                </div>
+            </div>
+            
+            <div class="bg-white rounded-xl p-4 shadow-sm mt-4">
+                <button id="clearData" class="w-full flex items-center gap-3 py-2 text-left text-red-500">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                    </svg>
+                    <span>清空所有数据</span>
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 新增/编辑弹窗 -->
+    <div class="modal-overlay" id="todoModal">
+        <div class="modal-content">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-lg font-semibold" id="modalTitle">新增待办</h2>
+                <button id="closeModal" class="p-2 hover:bg-gray-100 rounded-lg">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+            
+            <form id="todoForm">
+                <input type="hidden" id="todoId">
+                
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-600 mb-2">待办事项</label>
+                    <input type="text" id="todoText" class="w-full px-4 py-3 border border-gray-200 rounded-xl outline-none focus:border-primary" placeholder="请输入待办内容" required>
+                </div>
+                
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-600 mb-2">分类</label>
+                    <div class="flex gap-2">
+                        <label class="flex-1 cursor-pointer">
+                            <input type="radio" name="category" value="work" class="peer sr-only" checked>
+                            <div class="text-center py-2 rounded-lg border border-gray-200 peer-checked:bg-blue-50 peer-checked:border-blue-400 peer-checked:text-blue-600 text-sm">工作</div>
+                        </label>
+                        <label class="flex-1 cursor-pointer">
+                            <input type="radio" name="category" value="life" class="peer sr-only">
+                            <div class="text-center py-2 rounded-lg border border-gray-200 peer-checked:bg-green-50 peer-checked:border-green-400 peer-checked:text-green-600 text-sm">生活</div>
+                        </label>
+                        <label class="flex-1 cursor-pointer">
+                            <input type="radio" name="category" value="study" class="peer sr-only">
+                            <div class="text-center py-2 rounded-lg border border-gray-200 peer-checked:bg-purple-50 peer-checked:border-purple-400 peer-checked:text-purple-600 text-sm">学习</div>
+                        </label>
+                        <label class="flex-1 cursor-pointer">
+                            <input type="radio" name="category" value="urgent" class="peer sr-only">
+                            <div class="text-center py-2 rounded-lg border border-gray-200 peer-checked:bg-red-50 peer-checked:border-red-400 peer-checked:text-red-600 text-sm">紧急</div>
+                        </label>
+                    </div>
+                </div>
+                
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-600 mb-2">日期</label>
+                    <input type="date" id="todoDate" class="w-full px-4 py-3 border border-gray-200 rounded-xl outline-none focus:border-primary">
+                </div>
+                
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-600 mb-2">提醒</label>
+                    <div class="flex items-center gap-3">
+                        <label class="flex items-center gap-2 cursor-pointer">
+                            <input type="checkbox" id="todoReminder" class="checkbox-custom">
+                            <span class="text-sm text-gray-600">开启提醒</span>
+                        </label>
+                    </div>
+                </div>
+                
+                <div class="mb-6">
+                    <label class="block text-sm font-medium text-gray-600 mb-2">备注</label>
+                    <textarea id="todoNote" class="w-full px-4 py-3 border border-gray-200 rounded-xl outline-none focus:border-primary resize-none" rows="3" placeholder="添加备注..."></textarea>
+                </div>
+                
+                <button type="submit" class="w-full bg-primary text-white py-3 rounded-xl font-medium hover:opacity-90 transition">保存</button>
+            </form>
+        </div>
+    </div>
+    
+    <!-- 待办详情弹窗 -->
+    <div class="modal-overlay" id="detailModal">
+        <div class="modal-content">
+            <div class="flex justify-between items-start mb-6">
+                <h2 class="text-lg font-semibold">待办详情</h2>
+                <button id="closeDetailModal" class="p-2 hover:bg-gray-100 rounded-lg">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+            
+            <div id="detailContent"></div>
+            
+            <div class="flex gap-3 mt-6">
+                <button id="editTodo" class="flex-1 bg-primary text-white py-3 rounded-xl font-medium">编辑</button>
+                <button id="deleteTodo" class="px-6 bg-red-50 text-red-500 py-3 rounded-xl font-medium">删除</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Floating Action Button -->
+    <div class="fab" id="addBtn">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+        </svg>
+    </div>
+    
+    <!-- 底部导航 -->
+    <nav class="bottom-nav">
+        <div class="nav-item active" data-page="home">
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"></path>
+            </svg>
+            <span>待办</span>
+        </div>
+        <div class="nav-item" data-page="calendar">
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+            </svg>
+            <span>日历</span>
+        </div>
+        <div class="nav-item" data-page="profile">
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
+            </svg>
+            <span>我的</span>
+        </div>
+    </nav>
 
     <script>
-        const todoInput = document.getElementById('todoInput');
-        const categorySelect = document.getElementById('categorySelect');
-        const addBtn = document.getElementById('addBtn');
-        const todoList = document.getElementById('todoList');
-        const sortBtns = document.querySelectorAll('.sort-btn');
-        const batchActions = document.getElementById('batchActions');
-        const selectAllRow = document.getElementById('selectAllRow');
-        const selectAll = document.getElementById('selectAll');
-        const selectedCount = document.getElementById('selectedCount');
-
+        // 数据存储
         let todos = JSON.parse(localStorage.getItem('todos')) || [];
-        let currentSort = 'created-desc';
-        let selectedItems = new Set();
+        let currentCategory = 'all';
+        let currentStatus = 'all';
+        let currentDateFilter = 'all';
+        let currentMonth = new Date();
+        let selectedCalendarDate = null;
 
+        // 保存数据
         function saveTodos() {
             localStorage.setItem('todos', JSON.stringify(todos));
+            renderTodos();
+            updateStats();
         }
 
-        function formatDateTime(date) {
-            const d = new Date(date);
-            const year = d.getFullYear();
-            const month = String(d.getMonth() + 1).padStart(2, '0');
-            const day = String(d.getDate()).padStart(2, '0');
-            const hours = String(d.getHours()).padStart(2, '0');
-            const minutes = String(d.getMinutes()).padStart(2, '0');
-            return `${year}-${month}-${day} ${hours}:${minutes}`;
+        // 更新统计
+        function updateStats() {
+            const today = new Date().toISOString().split('T')[0];
+            const todayTodos = todos.filter(t => t.date === today && !t.completed);
+            const completed = todos.filter(t => t.completed).length;
+            const total = todos.length;
+            
+            document.getElementById('todayCount').textContent = todayTodos.length;
+            document.getElementById('progressText').textContent = `${completed}/${total}`;
+            document.getElementById('progressFill').style.width = total ? `${(completed/total)*100}%` : '0%';
+            document.getElementById('totalCount').textContent = total;
+            document.getElementById('completedCount').textContent = completed;
         }
 
-        function getCategoryLabel(category) {
-            const labels = { work: '工作', life: '生活', study: '学习' };
-            return labels[category] || '工作';
-        }
-
-        function isNearDeadline(appointmentTime) {
-            if (!appointmentTime) return false;
-            const now = new Date();
-            const appointment = new Date(appointmentTime);
-            const diff = appointment - now;
-            const oneHour = 60 * 60 * 1000;
-            return diff > 0 && diff <= oneHour;
-        }
-
-        function sortTodos() {
-            if (currentSort === 'created-desc') {
-                todos.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-            } else if (currentSort === 'appointment-asc') {
-                todos.sort((a, b) => {
-                    if (!a.appointmentTime && !b.appointmentTime) return 0;
-                    if (!a.appointmentTime) return 1;
-                    if (!b.appointmentTime) return -1;
-                    return new Date(a.appointmentTime) - new Date(b.appointmentTime);
-                });
-            }
-        }
-
+        // 渲染待办列表
         function renderTodos() {
-            todoList.innerHTML = '';
-            sortTodos();
-
-            if (todos.length === 0) {
-                todoList.innerHTML = '<li class="empty-state">暂无待办事项</li>';
-                selectAllRow.style.display = 'none';
-                batchActions.classList.remove('show');
+            const container = document.getElementById('todoList');
+            const emptyState = document.getElementById('emptyState');
+            
+            let filtered = todos.filter(todo => {
+                if (currentCategory !== 'all' && todo.category !== currentCategory) return false;
+                if (currentStatus === 'pending' && todo.completed) return false;
+                if (currentStatus === 'completed' && !todo.completed) return false;
+                if (currentDateFilter === 'today') {
+                    const today = new Date().toISOString().split('T')[0];
+                    if (todo.date !== today) return false;
+                }
+                return true;
+            });
+            
+            filtered.sort((a, b) => {
+                if (a.completed !== b.completed) return a.completed ? 1 : -1;
+                return new Date(b.createdAt) - new Date(a.createdAt);
+            });
+            
+            if (filtered.length === 0) {
+                container.innerHTML = '';
+                container.appendChild(emptyState.cloneNode(true));
                 return;
             }
-
-            selectAllRow.style.display = 'flex';
-            if (selectedItems.size > 0) {
-                batchActions.classList.add('show');
-            } else {
-                batchActions.classList.remove('show');
-            }
-
-            todos.forEach((todo, index) => {
-                const li = document.createElement('li');
-                const nearDeadline = todo.reserved && isNearDeadline(todo.appointmentTime);
-                li.className = `todo-item ${todo.completed ? 'completed' : ''} ${nearDeadline ? 'near-deadline' : ''}`;
-                
-                const datetimeClass = todo.reserved 
-                    ? (nearDeadline ? 'todo-datetime near-deadline' : 'todo-datetime enabled')
-                    : 'todo-datetime';
-
-                li.innerHTML = `
-                    <div class="todo-main">
-                        <input type="checkbox" class="checkbox item-checkbox" data-index="${index}" ${selectedItems.has(index) ? 'checked' : ''}>
-                        <input type="checkbox" class="checkbox reserve-checkbox" data-index="${index}" ${todo.reserved ? 'checked' : ''}>
-                        <span class="category-tag ${todo.category}" data-index="${index}">${getCategoryLabel(todo.category)}</span>
-                        <input type="text" class="todo-text" value="${todo.text}" data-index="${index}">
-                        <input type="datetime-local" class="${datetimeClass}" value="${todo.appointmentTime || ''}" data-index="${index}" ${!todo.reserved ? 'disabled' : ''}>
-                        <input type="checkbox" class="checkbox complete-checkbox" data-index="${index}" ${todo.completed ? 'checked' : ''}>
-                        <button class="delete-btn" data-index="${index}">删除</button>
+            
+            container.innerHTML = filtered.map(todo => `
+                <div class="bg-white rounded-xl p-4 mb-3 shadow-sm flex items-start gap-3 slide-up" data-id="${todo.id}">
+                    <input type="checkbox" class="checkbox-custom mt-1" ${todo.completed ? 'checked' : ''} onchange="toggleTodo('${todo.id}')">
+                    <div class="flex-1" onclick="showDetail('${todo.id}')">
+                        <div class="flex items-center gap-2 mb-1">
+                            <span class="category-tag category-${todo.category}">${getCategoryName(todo.category)}</span>
+                            ${todo.date ? `<span class="text-xs text-gray-400">${formatDate(todo.date)}</span>` : ''}
+                        </div>
+                        <p class="font-medium ${todo.completed ? 'line-through text-gray-400' : ''}">${todo.text}</p>
+                        ${todo.note ? `<p class="text-sm text-gray-400 mt-1 truncate">${todo.note}</p>` : ''}
                     </div>
-                    <div class="todo-meta">创建时间: ${formatDateTime(todo.createdAt)}</div>
-                `;
-                todoList.appendChild(li);
-            });
-
-            selectedCount.textContent = selectedItems.size;
-            selectAll.checked = selectedItems.size === todos.length && todos.length > 0;
+                </div>
+            `).join('');
         }
 
-        function addTodo() {
-            const text = todoInput.value.trim();
-            if (text) {
-                const todo = {
-                    text,
-                    category: categorySelect.value,
-                    completed: false,
-                    reserved: false,
-                    appointmentTime: '',
-                    createdAt: new Date().toISOString()
-                };
-                todos.unshift(todo);
+        // 获取分类名称
+        function getCategoryName(category) {
+            const names = { work: '工作', life: '生活', study: '学习', urgent: '紧急' };
+            return names[category] || '工作';
+        }
+
+        // 格式化日期
+        function formatDate(dateStr) {
+            const date = new Date(dateStr);
+            const today = new Date();
+            const tomorrow = new Date(today);
+            tomorrow.setDate(tomorrow.getDate() + 1);
+            
+            if (dateStr === today.toISOString().split('T')[0]) return '今天';
+            if (dateStr === tomorrow.toISOString().split('T')[0]) return '明天';
+            return `${date.getMonth() + 1}月${date.getDate()}日`;
+        }
+
+        // 切换待办状态
+        function toggleTodo(id) {
+            const todo = todos.find(t => t.id === id);
+            if (todo) {
+                todo.completed = !todo.completed;
                 saveTodos();
-                renderTodos();
-                todoInput.value = '';
-                todoInput.focus();
             }
         }
 
-        addBtn.addEventListener('click', addTodo);
-
-        todoInput.addEventListener('keypress', (e) => {
-            if (e.key === 'Enter') {
-                addTodo();
-            }
-        });
-
-        sortBtns.forEach(btn => {
-            btn.addEventListener('click', () => {
-                sortBtns.forEach(b => b.classList.remove('active'));
-                btn.classList.add('active');
-                currentSort = btn.dataset.sort;
-                renderTodos();
-            });
-        });
-
-        todoList.addEventListener('click', (e) => {
-            if (e.target.classList.contains('delete-btn')) {
-                const index = parseInt(e.target.dataset.index);
-                todos.splice(index, 1);
-                selectedItems.delete(index);
-                saveTodos();
-                renderTodos();
-            }
-        });
-
-        todoList.addEventListener('change', (e) => {
-            const index = parseInt(e.target.dataset.index);
+        // 显示待办详情
+        function showDetail(id) {
+            const todo = todos.find(t => t.id === id);
+            if (!todo) return;
             
-            if (e.target.classList.contains('reserve-checkbox')) {
-                todos[index].reserved = e.target.checked;
-                if (!e.target.checked) {
-                    todos[index].appointmentTime = '';
-                } else if (!todos[index].appointmentTime) {
-                    const now = new Date();
-                    now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
-                    todos[index].appointmentTime = now.toISOString().slice(0, 16);
-                }
-                saveTodos();
-                renderTodos();
-            }
+            const modal = document.getElementById('detailModal');
+            const content = document.getElementById('detailContent');
             
-            if (e.target.classList.contains('complete-checkbox')) {
-                todos[index].completed = e.target.checked;
+            content.innerHTML = `
+                <div class="flex items-center gap-2 mb-4">
+                    <span class="category-tag category-${todo.category}">${getCategoryName(todo.category)}</span>
+                    <span class="px-3 py-1 rounded-full text-xs font-medium ${todo.completed ? 'bg-green-100 text-green-600' : 'bg-purple-100 text-purple-600'}">
+                        ${todo.completed ? '已完成' : '待处理'}
+                    </span>
+                </div>
+                <h3 class="text-xl font-semibold mb-2 ${todo.completed ? 'line-through text-gray-400' : ''}">${todo.text}</h3>
+                ${todo.date ? `<p class="text-sm text-gray-500 mb-2">📅 ${todo.date}</p>` : ''}
+                ${todo.note ? `<p class="text-gray-600 bg-gray-50 p-3 rounded-lg">${todo.note}</p>` : ''}
+                <p class="text-xs text-gray-400 mt-4">创建于: ${new Date(todo.createdAt).toLocaleString()}</p>
+            `;
+            
+            document.getElementById('editTodo').onclick = () => editTodo(id);
+            document.getElementById('deleteTodo').onclick = () => deleteTodo(id);
+            
+            modal.classList.add('active');
+        }
+
+        // 编辑待办
+        function editTodo(id) {
+            const todo = todos.find(t => t.id === id);
+            if (!todo) return;
+            
+            document.getElementById('detailModal').classList.remove('active');
+            openModal(todo);
+        }
+
+        // 删除待办
+        function deleteTodo(id) {
+            if (confirm('确定要删除这个待办吗？')) {
+                todos = todos.filter(t => t.id !== id);
                 saveTodos();
-                renderTodos();
+                document.getElementById('detailModal').classList.remove('active');
             }
+        }
 
-            if (e.target.classList.contains('item-checkbox')) {
-                if (e.target.checked) {
-                    selectedItems.add(index);
-                } else {
-                    selectedItems.delete(index);
-                }
-                renderTodos();
-            }
-        });
-
-        selectAll.addEventListener('change', () => {
-            if (selectAll.checked) {
-                todos.forEach((_, index) => selectedItems.add(index));
+        // 打开新增/编辑弹窗
+        function openModal(todo = null) {
+            const modal = document.getElementById('todoModal');
+            const form = document.getElementById('todoForm');
+            
+            if (todo) {
+                document.getElementById('modalTitle').textContent = '编辑待办';
+                document.getElementById('todoId').value = todo.id;
+                document.getElementById('todoText').value = todo.text;
+                document.getElementById('todoDate').value = todo.date || '';
+                document.getElementById('todoNote').value = todo.note || '';
+                document.getElementById('todoReminder').checked = todo.reminder || false;
+                document.querySelector(`input[name="category"][value="${todo.category}"]`).checked = true;
             } else {
-                selectedItems.clear();
-            }
-            renderTodos();
-        });
-
-        document.getElementById('batchComplete').addEventListener('click', () => {
-            selectedItems.forEach(index => {
-                todos[index].completed = true;
-            });
-            selectedItems.clear();
-            saveTodos();
-            renderTodos();
-        });
-
-        document.getElementById('batchUncomplete').addEventListener('click', () => {
-            selectedItems.forEach(index => {
-                todos[index].completed = false;
-            });
-            selectedItems.clear();
-            saveTodos();
-            renderTodos();
-        });
-
-        document.getElementById('batchDelete').addEventListener('click', () => {
-            if (confirm(`确定要删除选中的 ${selectedItems.size} 项吗？`)) {
-                const indices = Array.from(selectedItems).sort((a, b) => b - a);
-                indices.forEach(index => todos.splice(index, 1));
-                selectedItems.clear();
-                saveTodos();
-                renderTodos();
-            }
-        });
-
-        todoList.addEventListener('input', (e) => {
-            const index = parseInt(e.target.dataset.index);
-            
-            if (e.target.classList.contains('todo-text')) {
-                todos[index].text = e.target.value;
-                saveTodos();
+                document.getElementById('modalTitle').textContent = '新增待办';
+                form.reset();
+                document.getElementById('todoId').value = '';
+                document.getElementById('todoDate').value = new Date().toISOString().split('T')[0];
             }
             
-            if (e.target.classList.contains('todo-datetime')) {
-                todos[index].appointmentTime = e.target.value;
-                saveTodos();
+            modal.classList.add('active');
+        }
+
+        // 关闭弹窗
+        function closeModal() {
+            document.getElementById('todoModal').classList.remove('active');
+            document.getElementById('detailModal').classList.remove('active');
+        }
+
+        // 渲染日历
+        function renderCalendar() {
+            const grid = document.getElementById('calendarGrid');
+            const monthLabel = document.getElementById('currentMonth');
+            
+            const year = currentMonth.getFullYear();
+            const month = currentMonth.getMonth();
+            
+            monthLabel.textContent = `${year}年${month + 1}月`;
+            
+            const firstDay = new Date(year, month, 1).getDay();
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+            const today = new Date().toISOString().split('T')[0];
+            
+            const datesWithTodos = [...new Set(todos.map(t => t.date))];
+            
+            let html = '<div class="text-center text-xs text-gray-400 mb-2">日</div>';
+            html += '<div class="text-center text-xs text-gray-400 mb-2">一</div>';
+            html += '<div class="text-center text-xs text-gray-400 mb-2">二</div>';
+            html += '<div class="text-center text-xs text-gray-400 mb-2">三</div>';
+            html += '<div class="text-center text-xs text-gray-400 mb-2">四</div>';
+            html += '<div class="text-center text-xs text-gray-400 mb-2">五</div>';
+            html += '<div class="text-center text-xs text-gray-400 mb-2">六</div>';
+            
+            for (let i = 0; i < firstDay; i++) {
+                html += '<div></div>';
+            }
+            
+            for (let day = 1; day <= daysInMonth; day++) {
+                const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                const isToday = dateStr === today;
+                const hasTodo = datesWithTodos.includes(dateStr);
+                const isSelected = dateStr === selectedCalendarDate;
+                
+                html += `<div class="calendar-day ${isToday ? 'today' : ''} ${hasTodo ? 'has-todo' : ''} ${isSelected ? 'selected' : ''}" 
+                         onclick="selectDate('${dateStr}')">${day}</div>`;
+            }
+            
+            grid.innerHTML = html;
+        }
+
+        // 选择日期
+        function selectDate(dateStr) {
+            selectedCalendarDate = dateStr;
+            renderCalendar();
+            
+            const title = document.getElementById('selectedDateTitle');
+            const list = document.getElementById('calendarTodoList');
+            
+            title.textContent = `${new Date(dateStr).getMonth() + 1}月${new Date(dateStr).getDate()}日`;
+            
+            const dayTodos = todos.filter(t => t.date === dateStr);
+            
+            if (dayTodos.length === 0) {
+                list.innerHTML = '<p class="text-center text-gray-400 py-4">暂无待办</p>';
+            } else {
+                list.innerHTML = dayTodos.map(todo => `
+                    <div class="bg-white rounded-xl p-3 mb-2 shadow-sm flex items-center gap-3">
+                        <input type="checkbox" class="checkbox-custom" ${todo.completed ? 'checked' : ''} onchange="toggleTodo('${todo.id}')">
+                        <span class="${todo.completed ? 'line-through text-gray-400' : ''}">${todo.text}</span>
+                    </div>
+                `).join('');
+            }
+        }
+
+        // 页面切换
+        function switchPage(page) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            
+            document.getElementById(`page-${page}`).classList.add('active');
+            document.querySelector(`.nav-item[data-page="${page}"]`).classList.add('active');
+            
+            if (page === 'calendar') {
+                renderCalendar();
+            }
+            if (page === 'profile') {
+                updateStats();
+            }
+        }
+
+        // 事件监听
+        document.getElementById('addBtn').addEventListener('click', () => openModal());
+        document.getElementById('closeModal').addEventListener('click', closeModal);
+        document.getElementById('closeDetailModal').addEventListener('click', closeModal);
+        
+        document.querySelectorAll('.nav-item').forEach(item => {
+            item.addEventListener('click', () => switchPage(item.dataset.page));
+        });
+        
+        document.querySelectorAll('#categoryFilters button').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('#categoryFilters button').forEach(b => {
+                    b.classList.remove('bg-primary', 'text-white');
+                    b.classList.add('bg-gray-200', 'text-gray-600');
+                });
+                btn.classList.remove('bg-gray-200', 'text-gray-600');
+                btn.classList.add('bg-primary', 'text-white');
+                currentCategory = btn.dataset.category;
                 renderTodos();
+            });
+        });
+        
+        document.getElementById('statusFilter').addEventListener('change', (e) => {
+            currentStatus = e.target.value;
+            renderTodos();
+        });
+        
+        document.getElementById('dateFilter').addEventListener('change', (e) => {
+            currentDateFilter = e.target.value;
+            renderTodos();
+        });
+        
+        document.getElementById('prevMonth').addEventListener('click', () => {
+            currentMonth.setMonth(currentMonth.getMonth() - 1);
+            renderCalendar();
+        });
+        
+        document.getElementById('nextMonth').addEventListener('click', () => {
+            currentMonth.setMonth(currentMonth.getMonth() + 1);
+            renderCalendar();
+        });
+        
+        document.getElementById('todoForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            
+            const id = document.getElementById('todoId').value;
+            const text = document.getElementById('todoText').value;
+            const category = document.querySelector('input[name="category"]:checked').value;
+            const date = document.getElementById('todoDate').value;
+            const note = document.getElementById('todoNote').value;
+            const reminder = document.getElementById('todoReminder').checked;
+            
+            if (id) {
+                const todo = todos.find(t => t.id === id);
+                if (todo) {
+                    todo.text = text;
+                    todo.category = category;
+                    todo.date = date;
+                    todo.note = note;
+                    todo.reminder = reminder;
+                }
+            } else {
+                todos.unshift({
+                    id: Date.now().toString(),
+                    text,
+                    category,
+                    date,
+                    note,
+                    reminder,
+                    completed: false,
+                    createdAt: new Date().toISOString()
+                });
+            }
+            
+            saveTodos();
+            closeModal();
+        });
+        
+        document.getElementById('clearData').addEventListener('click', () => {
+            if (confirm('确定要清空所有数据吗？此操作不可恢复！')) {
+                todos = [];
+                saveTodos();
+                alert('数据已清空');
             }
         });
+        
+        // 点击遮罩关闭弹窗
+        document.querySelectorAll('.modal-overlay').forEach(overlay => {
+            overlay.addEventListener('click', (e) => {
+                if (e.target === overlay) closeModal();
+            });
+        });
 
-        setInterval(() => {
-            renderTodos();
-        }, 60000);
-
+        // 初始化
         renderTodos();
+        updateStats();
     </script>
 </body>
 </html>
